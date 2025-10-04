@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>نموذج تسليم مناوبة</title>
+  <style>
+    body{font-family:"Segoe UI",Tahoma,Arial,sans-serif;background:#eef6ff;padding:20px;}
+    h2{text-align:center;color:#004085;}
+    form{background:#fff;padding:20px;border-radius:12px;max-width:800px;margin:auto;box-shadow:0 8px 20px rgba(0,0,0,.08);}
+    label{display:block;margin-top:12px;font-weight:700;}
+    input,select,textarea{width:100%;padding:8px;margin-top:5px;border:1px solid #ccc;border-radius:6px;}
+    input[readonly]{background:#f7f7f7}
+    textarea{min-height:80px}
+    .team-block{border:1px dashed #90caf9;background:#f1f8ff;padding:10px;margin-top:10px;border-radius:8px;}
+    button{margin-top:15px;padding:12px;width:100%;background:#1976d2;color:#fff;border:none;border-radius:6px;font-size:16px;cursor:pointer}
+    button:hover{background:#0d47a1}
+  </style>
+</head>
+<body>
+  <h2>📋 نموذج تسليم مناوبة</h2>
+  <form id="handoverForm">
+    <label>التاريخ</label>
+    <input type="text" id="date" readonly>
+
+    <label>نوع المناوبة</label>
+    <select id="shift">
+      <option>صباح</option>
+      <option>مساء</option>
+    </select>
+
+    <label>عدد الفرق الأساسية</label>
+    <input type="number" id="mainTeams">
+
+    <label>عدد فرق الأوفرلاب</label>
+    <input type="number" id="overlapTeams" min="0">
+
+    <div id="overlapTimesContainer"></div>
+
+    <label>عدد فرق التدخل السريع</label>
+    <input type="number" id="rapidTeams">
+
+    <label>المراكز المكشوفة</label>
+    <textarea id="exposedCenters"></textarea>
+
+    <label>الإجراء المتبع</label>
+    <textarea id="procedure"></textarea>
+
+    <label>عدد الأجهزة اليدوية</label>
+    <input type="number" id="devices">
+
+    <label>ملاحظات عامة</label>
+    <textarea id="notes"></textarea>
+
+    <label>اسم التحكم العملياتي</label>
+    <input type="text" id="opsControl">
+
+    <label>اسم التنسيق والاستجابة</label>
+    <input type="text" id="coordination">
+
+    <button type="button" onclick="sendWhatsApp()">📤 إرسال عبر واتساب</button>
+  </form>
+
+<script>
+  // ✅ عرض التاريخ الميلادي تلقائيًا
+  (function setDate(){
+    const dateEl = document.getElementById("date");
+    const now = new Date();
+    const months = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+    const d = now.getDate(); const m = months[now.getMonth()]; const y = now.getFullYear();
+    dateEl.value = d + " " + m + " " + y;
+  })();
+
+  // ✅ إنشاء خانات الأوفرلاب
+  const overlapInput = document.getElementById("overlapTeams");
+  const container = document.getElementById("overlapTimesContainer");
+  overlapInput.addEventListener("input", generateOverlapTimes);
+
+  function generateOverlapTimes(){
+    container.innerHTML = "";
+    const count = parseInt(overlapInput.value) || 0;
+    for(let i=1;i<=count;i++){
+      const div = document.createElement("div");
+      div.className="team-block";
+      div.innerHTML = `
+        <strong>فرقة ${i}</strong><br>
+        <label>بداية الدوام</label>
+        <input type="time" id="start_${i}" step="60" required>
+        <label>نهاية الدوام</label>
+        <input type="time" id="end_${i}" step="60" required>
+      `;
+      container.appendChild(div);
+    }
+  }
+
+  // ✅ جمع البيانات والإرسال
+  function sendWhatsApp(){
+    const count = parseInt(overlapInput.value)||0;
+    for(let i=1;i<=count;i++){
+      if(!document.getElementById(`start_${i}`).value || !document.getElementById(`end_${i}`).value){
+        alert(`يرجى إدخال وقت البداية والنهاية للفرقة ${i}`);
+        return;
+      }
+    }
+
+    let msg = "📋 *نموذج تسليم مناوبة*\n";
+    msg += `*التاريخ:* ${document.getElementById("date").value}\n`;
+    msg += `*نوع المناوبة:* ${document.getElementById("shift").value}\n`;
+    msg += `*عدد الفرق الأساسية:* ${document.getElementById("mainTeams").value}\n`;
+    msg += `*عدد فرق الأوفرلاب:* ${count}\n`;
+
+    for(let i=1;i<=count;i++){
+      msg += `*فرقة ${i}* — بداية: ${document.getElementById(`start_${i}`).value} ، نهاية: ${document.getElementById(`end_${i}`).value}\n`;
+    }
+
+    msg += `*عدد فرق التدخل السريع:* ${document.getElementById("rapidTeams").value}\n`;
+    msg += `*المراكز المكشوفة:* ${document.getElementById("exposedCenters").value}\n`;
+    msg += `*الإجراء المتبع:* ${document.getElementById("procedure").value}\n`;
+    msg += `*عدد الأجهزة اليدوية:* ${document.getElementById("devices").value}\n`;
+    msg += `*ملاحظات عامة:* ${document.getElementById("notes").value}\n`;
+    msg += `*اسم التحكم العملياتي:* ${document.getElementById("opsControl").value}\n`;
+    msg += `*اسم التنسيق والاستجابة:* ${document.getElementById("coordination").value}\n`;
+
+    // ✅ تحويل الأسطر لـ %0A لواتساب
+    const url = "https://wa.me/?text=" + msg.replace(/\n/g, "%0A");
+    window.open(url,"_blank");
+  }
+</script>
+</body>
+</html>
